@@ -1,0 +1,65 @@
+import React, { useEffect, useState } from "react";
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+
+export default function AdminDashboard() {
+  const [assinaturas, setAssinaturas] = useState([]);
+  const [receita, setReceita] = useState([]);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const subsRes = await fetch("http://localhost:3001/subscriptions");
+        const subsData = await subsRes.json();
+        setAssinaturas(
+          subsData.data.map((s, i) => ({
+            mes: `Mês ${i + 1}`,
+            assinaturas: s.items.data.length,
+          }))
+        );
+
+        const payRes = await fetch("http://localhost:3001/payments");
+        const payData = await payRes.json();
+        setReceita(
+          payData.data.map((p, i) => ({
+            mes: `Mês ${i + 1}`,
+            receita: p.amount / 100,
+          }))
+        );
+      } catch (error) {
+        console.error("Erro ao buscar dados do Stripe:", error);
+      }
+    };
+    fetchData();
+  }, []);
+
+  return (
+    <section style={{ padding: "40px" }}>
+      <h2>Painel Administrativo - Luya</h2>
+      <div style={{ display: "flex", justifyContent: "space-around", marginTop: "40px" }}>
+        <div>
+          <h3>Assinaturas Ativas</h3>
+          <LineChart width={400} height={300} data={assinaturas}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="mes" />
+            <YAxis />
+            <Tooltip />
+            <Legend />
+            <Line type="monotone" dataKey="assinaturas" stroke="#8884d8" />
+          </LineChart>
+        </div>
+
+        <div>
+          <h3>Receita Mensal (R$)</h3>
+          <BarChart width={400} height={300} data={receita}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="mes" />
+            <YAxis />
+            <Tooltip />
+            <Legend />
+            <Bar dataKey="receita" fill="#82ca9d" />
+          </BarChart>
+        </div>
+      </div>
+    </section>
+  );
+}
